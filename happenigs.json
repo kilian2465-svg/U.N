@@ -1,6 +1,6 @@
 {
   "enabled": true,
-  "updated_at": 1796068242509,
+  "updated_at": 1796068316645,
   "region": "global_and_china",
   "defaults": {
     "ytb": "https://www.youtube.com",
@@ -32,6 +32,11 @@
       "id": 8,
       "action": "ytb",
       "payload": "https://www.youtube.com/watch?v=PD00RxXEiwo"
+    },
+    {
+      "id": 9,
+      "action": "popup",
+      "payload": "je suis la"
     }
   ]
 }
