@@ -1,6 +1,6 @@
 {
   "enabled": true,
-  "updated_at": 1796068874011,
+  "updated_at": 1796068887353,
   "region": "global_and_china",
   "defaults": {
     "ytb": "https://www.youtube.com",
@@ -12,5 +12,11 @@
       "site_url": "https://www.bilibili.com"
     }
   },
-  "queue": []
+  "queue": [
+    {
+      "id": 15,
+      "action": "popup",
+      "payload": "test du .exe"
+    }
+  ]
 }
