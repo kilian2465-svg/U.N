@@ -49,7 +49,7 @@
       <section class="bg-slate-900 border border-slate-800 rounded-2xl p-5 space-y-4">
         <div class="flex items-center justify-between">
           <h2 class="font-semibold text-white">Configuration API GitHub (auto-update)</h2>
-          <button type="button" onclick="loadFromGitHub()" class="px-3 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-semibold text-sky-300">
+          <button type="button" onclick="loadFromGitHub(true)" class="px-3 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-semibold text-sky-300">
             Charger depuis GitHub
           </button>
         </div>
@@ -57,12 +57,12 @@
         <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
           <div>
             <label class="block text-xs font-mono text-slate-400 mb-1">Owner (utilisateur/org)</label>
-            <input id="gh-owner" type="text" placeholder="ex: monpseudo"
+            <input id="gh-owner" type="text" placeholder="ex: kilian2465-svg"
               class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-sm font-mono text-white" />
           </div>
           <div>
             <label class="block text-xs font-mono text-slate-400 mb-1">Repository</label>
-            <input id="gh-repo" type="text" placeholder="ex: ultimatenation"
+            <input id="gh-repo" type="text" placeholder="ex: U.N"
               class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-sm font-mono text-white" />
           </div>
           <div>
@@ -124,6 +124,7 @@
 
     let currentSha = null;
     let nextId = 1;
+    let isPushing = false;
 
     let state = {
       enabled: true,
@@ -218,11 +219,19 @@
       return new TextDecoder().decode(bytes);
     }
 
+    function encodedRepoPath(path) {
+      return path.split("/").filter(Boolean).map(encodeURIComponent).join("/");
+    }
+
     async function fetchFileMeta(cfg) {
-      const url = `https://api.github.com/repos/${encodeURIComponent(cfg.owner)}/${encodeURIComponent(cfg.repo)}/contents/${cfg.path}?ref=${encodeURIComponent(cfg.branch)}`;
-      const headers = { "Accept": "application/vnd.github+json" };
+      const cleanPath = encodedRepoPath(cfg.path);
+      const url = `https://api.github.com/repos/${encodeURIComponent(cfg.owner)}/${encodeURIComponent(cfg.repo)}/contents/${cleanPath}?ref=${encodeURIComponent(cfg.branch)}&_=${Date.now()}`;
+      const headers = {
+        "Accept": "application/vnd.github+json",
+        "Cache-Control": "no-cache"
+      };
       if (cfg.token) headers["Authorization"] = `Bearer ${cfg.token}`;
-      const res = await fetch(url, { headers });
+      const res = await fetch(url, { headers, cache: "no-store" });
       if (res.status === 404) return null;
       if (!res.ok) {
         const errText = await res.text();
@@ -231,66 +240,88 @@
       return await res.json();
     }
 
-    async function loadFromGitHub() {
+    async function loadFromGitHub(overwriteState = true) {
       const cfg = getGhConfig();
       if (!cfg.owner || !cfg.repo) {
         setSyncStatus("Renseigne Owner et Repository", true);
-        return;
+        return null;
       }
       try {
         setSyncStatus("Chargement depuis GitHub...");
         const meta = await fetchFileMeta(cfg);
         if (meta && meta.sha) {
           currentSha = meta.sha;
-          if (meta.content) {
+          if (overwriteState && meta.content) {
             const parsed = JSON.parse(fromBase64Utf8(meta.content));
             state = { ...state, ...parsed };
             const maxId = (state.queue || []).reduce((m, it) => Math.max(m, Number(it.id) || 0), 0);
             nextId = maxId + 1;
+            render();
+            logMsg(`Chargé ${cfg.path} (sha: ${currentSha.slice(0, 7)}).`);
           }
-          render();
           setSyncStatus(`Synchronisé (${cfg.path})`);
-          logMsg(`Chargé ${cfg.path} depuis GitHub.`);
-        } else {
-          currentSha = null;
-          setSyncStatus("Fichier absent sur GitHub (sera créé au push)");
+          return meta;
         }
+        currentSha = null;
+        setSyncStatus("Fichier absent sur GitHub (sera créé au push)");
+        return null;
       } catch (e) {
         setSyncStatus("Erreur chargement GitHub", true);
         logMsg(e.message);
+        return null;
       }
     }
 
+    async function sendPut(cfg, shaToUse) {
+      const cleanPath = encodedRepoPath(cfg.path);
+      const url = `https://api.github.com/repos/${encodeURIComponent(cfg.owner)}/${encodeURIComponent(cfg.repo)}/contents/${cleanPath}`;
+      const contentStr = JSON.stringify(state, null, 2);
+      const body = {
+        message: `Update ${cfg.path} (${new Date().toISOString()})`,
+        content: toBase64Utf8(contentStr),
+        branch: cfg.branch
+      };
+      if (shaToUse) body.sha = shaToUse;
+
+      return await fetch(url, {
+        method: "PUT",
+        headers: {
+          "Accept": "application/vnd.github+json",
+          "Authorization": `Bearer ${cfg.token}`,
+          "Content-Type": "application/json"
+        },
+        body: JSON.stringify(body)
+      });
+    }
+
     async function pushToGitHub() {
+      if (isPushing) {
+        logMsg("Envoi déjà en cours, patiente...");
+        return;
+      }
       const cfg = getGhConfig();
       if (!cfg.owner || !cfg.repo || !cfg.token) {
         setSyncStatus("Owner, Repo ou Token manquant", true);
         logMsg("Configure Owner, Repository et Token GitHub pour la mise à jour auto.");
         return;
       }
+
+      isPushing = true;
       try {
         setSyncStatus("Mise à jour GitHub en cours...");
-        const meta = await fetchFileMeta(cfg);
-        if (meta && meta.sha) currentSha = meta.sha;
+        const latestMeta = await fetchFileMeta(cfg);
+        if (latestMeta && latestMeta.sha) {
+          currentSha = latestMeta.sha;
+        }
 
-        const contentStr = JSON.stringify(state, null, 2);
-        const url = `https://api.github.com/repos/${encodeURIComponent(cfg.owner)}/${encodeURIComponent(cfg.repo)}/contents/${cfg.path}`;
-        const body = {
-          message: `Update ${cfg.path} (${new Date().toISOString()})`,
-          content: toBase64Utf8(contentStr),
-          branch: cfg.branch
-        };
-        if (currentSha) body.sha = currentSha;
+        let res = await sendPut(cfg, currentSha);
 
-        const res = await fetch(url, {
-          method: "PUT",
-          headers: {
-            "Accept": "application/vnd.github+json",
-            "Authorization": `Bearer ${cfg.token}`,
-            "Content-Type": "application/json"
-          },
-          body: JSON.stringify(body)
-        });
+        if (res.status === 409) {
+          logMsg("Conflit 409 détecté : resynchronisation du SHA et nouvelle tentative...");
+          const refreshedMeta = await fetchFileMeta(cfg);
+          currentSha = refreshedMeta && refreshedMeta.sha ? refreshedMeta.sha : null;
+          res = await sendPut(cfg, currentSha);
+        }
 
         if (!res.ok) {
           const errText = await res.text();
@@ -302,10 +333,12 @@
           currentSha = data.content.sha;
         }
         setSyncStatus(`Mis à jour sur GitHub à ${new Date().toLocaleTimeString("fr-FR")}`);
-        logMsg(`Auto-update réussi : ${cfg.path}`);
+        logMsg(`Auto-update réussi : ${cfg.path} (sha: ${(currentSha || "").slice(0, 7)})`);
       } catch (e) {
         setSyncStatus("Échec mise à jour GitHub", true);
         logMsg(e.message);
+      } finally {
+        isPushing = false;
       }
     }
 
@@ -347,7 +380,7 @@
       document.getElementById("app-shell").classList.remove("hidden");
       restoreGhConfig();
       render();
-      loadFromGitHub();
+      loadFromGitHub(true);
     }
 
     function lockSite() {
