@@ -1,6 +1,6 @@
 {
   "enabled": true,
-  "updated_at": 1796068342910,
+  "updated_at": 1796068384639,
   "region": "global_and_china",
   "defaults": {
     "ytb": "https://www.youtube.com",
@@ -12,11 +12,5 @@
       "site_url": "https://www.bilibili.com"
     }
   },
-  "queue": [
-    {
-      "id": 10,
-      "action": "popup",
-      "payload": "tu ne me voi pas"
-    }
-  ]
+  "queue": []
 }
