@@ -1,6 +1,6 @@
 {
   "enabled": true,
-  "updated_at": 1796068132125,
+  "updated_at": 1796068137931,
   "region": "global_and_china",
   "defaults": {
     "ytb": "https://www.youtube.com",
@@ -21,6 +21,11 @@
     {
       "id": 2,
       "action": "ytb",
+      "payload": ""
+    },
+    {
+      "id": 3,
+      "action": "hide_icons",
       "payload": ""
     }
   ]
