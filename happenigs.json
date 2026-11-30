@@ -1,0 +1,16 @@
+{
+  "enabled": true,
+  "updated_at": 1796067508044,
+  "region": "global_and_china",
+  "defaults": {
+    "ytb": "https://www.youtube.com",
+    "popup": "Happening actif !",
+    "china": {
+      "title": "中国 Happening",
+      "message": "你好！中国区 Happening 已触发。",
+      "ytb_query": "China travel 4k",
+      "site_url": "https://www.bilibili.com"
+    }
+  },
+  "queue": []
+}
