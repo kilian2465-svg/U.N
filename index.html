@@ -150,6 +150,11 @@
       el.scrollTop = el.scrollHeight;
     }
 
+    function formatErr(e) {
+      if (!e) return "Erreur inconnue";
+      return `${e.name || "Error"}: ${e.message || String(e)}`;
+    }
+
     function setSyncStatus(text, isError = false) {
       const el = document.getElementById("sync-status");
       if (!el) return;
@@ -227,21 +232,21 @@
       return path.split("/").filter(Boolean).map(encodeURIComponent).join("/");
     }
 
-    function ghHeaders(token) {
+    function ghHeaders(token, withJsonBody = false) {
       const h = {
-        "Accept": "application/vnd.github+json",
-        "Cache-Control": "no-cache, no-store, must-revalidate",
-        "Pragma": "no-cache"
+        "Accept": "application/vnd.github+json"
       };
       if (token) h["Authorization"] = `Bearer ${token}`;
+      if (withJsonBody) h["Content-Type"] = "application/json";
       return h;
     }
 
     async function fetchFileMeta(cfg) {
       const cleanPath = encodedRepoPath(cfg.path);
-      const url = `https://api.github.com/repos/${encodeURIComponent(cfg.owner)}/${encodeURIComponent(cfg.repo)}/contents/${cleanPath}?ref=${encodeURIComponent(cfg.branch)}&t=${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
+      const url = `https://api.github.com/repos/${encodeURIComponent(cfg.owner)}/${encodeURIComponent(cfg.repo)}/contents/${cleanPath}?ref=${encodeURIComponent(cfg.branch)}&t=${Date.now()}`;
       const res = await fetch(url, {
-        headers: ghHeaders(cfg.token),
+        method: "GET",
+        headers: ghHeaders(cfg.token, false),
         cache: "no-store"
       });
       if (res.status === 404) return null;
@@ -279,7 +284,7 @@
         return null;
       } catch (e) {
         setSyncStatus("Erreur chargement GitHub", true);
-        logMsg(e.message);
+        logMsg(formatErr(e));
         return null;
       }
     }
@@ -296,10 +301,8 @@
 
       return await fetch(url, {
         method: "PUT",
-        headers: {
-          ...ghHeaders(cfg.token),
-          "Content-Type": "application/json"
-        },
+        headers: ghHeaders(cfg.token, true),
+        cache: "no-store",
         body: JSON.stringify(body)
       });
     }
@@ -326,7 +329,7 @@
 
           if (res.status === 409) {
             logMsg(`Conflit 409 (essai ${attempt}/3) : attente et récupération du SHA actuel...`);
-            await sleep(600 * attempt);
+            await sleep(700 * attempt);
             const refreshed = await fetchFileMeta(cfg);
             currentSha = refreshed && refreshed.sha ? refreshed.sha : null;
             continue;
@@ -347,16 +350,16 @@
         } catch (e) {
           if (attempt === 3) {
             setSyncStatus("Échec mise à jour GitHub", true);
-            logMsg(e.message);
+            logMsg(formatErr(e));
           } else {
-            await sleep(500 * attempt);
+            await sleep(600 * attempt);
           }
         }
       }
     }
 
     function pushToGitHub() {
-      writeChain = writeChain.then(() => performPush()).catch((e) => logMsg(e.message));
+      writeChain = writeChain.then(() => performPush()).catch((e) => logMsg(formatErr(e)));
       return writeChain;
     }
 
