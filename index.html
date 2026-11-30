@@ -3,252 +3,382 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Ultimate Happenings — Contrôle PC Local</title>
+  <title>Ultimate Nation — Happenings</title>
   <script src="https://cdn.tailwindcss.com"></script>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
-  <script>
-    tailwind.config = {
-      darkMode: 'class',
-      theme: {
-        extend: {
-          fontFamily: {
-            sans: ['Inter', 'sans-serif'],
-            mono: ['JetBrains Mono', 'monospace'],
-          }
-        }
-      }
-    }
-  </script>
 </head>
-<body class="bg-slate-950 text-slate-100 font-sans min-h-screen flex flex-col">
+<body class="bg-slate-950 text-slate-100 min-h-screen flex flex-col font-sans">
 
-  <!-- En-tête -->
-  <header class="border-b border-slate-800 bg-slate-900/80 backdrop-blur sticky top-0 z-30">
-    <div class="max-w-5xl mx-auto px-4 py-4 flex flex-wrap items-center justify-between gap-4">
+  <!-- Écran de verrouillage par code d'accès (1789) -->
+  <div id="gate-screen" class="fixed inset-0 z-50 bg-slate-950/95 backdrop-blur flex items-center justify-center p-4">
+    <div class="w-full max-w-sm bg-slate-900 border border-slate-800 rounded-2xl p-6 space-y-4 shadow-2xl">
       <div>
-        <h1 class="text-lg font-bold tracking-tight text-white flex items-center gap-2">
-          <span>HAPPENINGS // PC CONTROL</span>
-          <span id="state-pill" class="text-xs font-mono px-2.5 py-0.5 rounded-full bg-emerald-500/15 text-emerald-400 border border-emerald-500/30">
-            ACTIF
-          </span>
-        </h1>
-        <p class="text-xs text-slate-400">Déclenchement local YouTube, Popups, Icônes bureau &amp; mode désactivable</p>
+        <p class="text-xs font-mono text-sky-400 uppercase tracking-wider">Accès sécurisé</p>
+        <h2 class="text-xl font-bold text-white mt-1">Ultimate Nation</h2>
+        <p class="text-xs text-slate-400 mt-1">Entre le code d'accès pour débloquer le panneau.</p>
       </div>
-
-      <div class="flex items-center gap-2">
-        <button onclick="setMode(true)" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-emerald-600 hover:bg-emerald-500 text-white transition">
-          Activer (ON)
+      <form id="gate-form" class="space-y-3">
+        <input id="gate-code" type="password" inputmode="numeric" autocomplete="off" placeholder="Code d'accès"
+          class="w-full bg-slate-950 border border-slate-800 focus:border-sky-500 rounded-xl px-4 py-2.5 text-center text-lg font-mono tracking-widest text-white outline-none" />
+        <p id="gate-error" class="text-xs text-rose-400 font-mono hidden">Code incorrect.</p>
+        <button type="submit"
+          class="w-full py-2.5 rounded-xl bg-sky-600 hover:bg-sky-500 font-semibold text-sm text-white transition">
+          Débloquer
         </button>
-        <button onclick="setMode(false)" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-rose-600 hover:bg-rose-500 text-white transition">
-          Vider &amp; Désactiver (OFF)
-        </button>
-      </div>
+      </form>
     </div>
-  </header>
+  </div>
 
-  <main class="flex-1 max-w-5xl w-full mx-auto px-4 py-6 space-y-6">
-
-    <!-- Cible PC Agent -->
-    <section class="bg-slate-900 border border-slate-800 rounded-2xl p-4 sm:p-5">
-      <label class="block text-xs font-mono uppercase text-slate-400 mb-2">Adresse de l'agent PC (port 5050)</label>
-      <div class="flex flex-col sm:flex-row gap-3">
-        <input id="agent-url" type="text" value="http://127.0.0.1:5050"
-          class="flex-1 bg-slate-950 border border-slate-800 rounded-xl px-3.5 py-2 text-sm font-mono text-sky-300 focus:outline-none focus:border-sky-500"
-          placeholder="http://192.168.0.37:5050" />
-        <button onclick="checkStatus()" class="px-4 py-2 rounded-xl text-sm font-medium bg-slate-800 hover:bg-slate-700 border border-slate-700 transition">
-          Tester connexion
-        </button>
+  <!-- Interface principale -->
+  <div id="app-shell" class="hidden flex-1 flex flex-col">
+    <header class="border-b border-slate-800 bg-slate-900/90 px-6 py-4 flex flex-wrap items-center justify-between gap-4">
+      <div>
+        <h1 class="text-xl font-bold text-white">Ultimate Nation — Happenings Auto-GitHub</h1>
+        <p id="sync-status" class="text-xs text-sky-400 font-mono mt-0.5">Prêt</p>
       </div>
-    </section>
-
-    <!-- Grille des Happenings -->
-    <section class="grid grid-cols-1 md:grid-cols-2 gap-5">
-
-      <!-- 1. Ouvrir YouTube -->
-      <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5 flex flex-col justify-between gap-4">
-        <div>
-          <h2 class="font-semibold text-white text-base">Ouvrir YouTube</h2>
-          <p class="text-xs text-slate-400 mt-1">Lance une vidéo/URL ou une recherche YouTube sur le PC cible.</p>
-          <input id="ytb-input" type="text"
-            class="mt-3 w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-sm text-slate-100 focus:outline-none focus:border-sky-500"
-            placeholder="URL YouTube ou mots-clés (ex: Bad Apple)" />
-        </div>
-        <button onclick="sendHappening('ytb', document.getElementById('ytb-input').value)"
-          class="w-full py-2.5 rounded-xl bg-sky-600 hover:bg-sky-500 text-white text-sm font-semibold transition">
-          Lancer YouTube
-        </button>
+      <div class="flex items-center gap-2">
+        <span id="state-badge" class="px-3 py-1 rounded-full text-xs font-mono bg-emerald-500/15 text-emerald-400 border border-emerald-500/30">ON</span>
+        <button type="button" onclick="setEnabled(true)" class="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-xs font-semibold text-white">ON</button>
+        <button type="button" onclick="setEnabled(false)" class="px-3 py-1.5 rounded-lg bg-rose-600 hover:bg-rose-500 text-xs font-semibold text-white">OFF / VIDER</button>
+        <button type="button" onclick="lockSite()" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-semibold text-slate-300">Verrouiller</button>
       </div>
+    </header>
 
-      <!-- 2. Afficher une Popup -->
-      <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5 flex flex-col justify-between gap-4">
-        <div>
-          <h2 class="font-semibold text-white text-base">Envoyer une Popup</h2>
-          <p class="text-xs text-slate-400 mt-1">Affiche une boîte de message à l'écran du PC cible.</p>
-          <input id="popup-input" type="text"
-            class="mt-3 w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-sm text-slate-100 focus:outline-none focus:border-amber-500"
-            placeholder="Message de la popup..." />
-        </div>
-        <button onclick="sendHappening('popup', document.getElementById('popup-input').value || 'Happening !')"
-          class="w-full py-2.5 rounded-xl bg-amber-600 hover:bg-amber-500 text-white text-sm font-semibold transition">
-          Afficher la Popup
-        </button>
-      </div>
+    <main class="flex-1 max-w-4xl w-full mx-auto px-6 py-8 space-y-6">
 
-      <!-- 3. Icônes du Bureau -->
-      <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5 flex flex-col justify-between gap-4">
-        <div>
-          <h2 class="font-semibold text-white text-base">Icônes du Bureau</h2>
-          <p class="text-xs text-slate-400 mt-1">Masque ou réaffiche les icônes sur le bureau Windows.</p>
-        </div>
-        <div class="grid grid-cols-2 gap-3">
-          <button onclick="sendHappening('hide_icons', '')"
-            class="py-2.5 rounded-xl bg-purple-600 hover:bg-purple-500 text-white text-sm font-semibold transition">
-            Masquer icônes
-          </button>
-          <button onclick="sendHappening('show_icons', '')"
-            class="py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-100 border border-slate-700 text-sm font-semibold transition">
-            Afficher icônes
+      <!-- Configuration GitHub API -->
+      <section class="bg-slate-900 border border-slate-800 rounded-2xl p-5 space-y-4">
+        <div class="flex items-center justify-between">
+          <h2 class="font-semibold text-white">Configuration API GitHub (auto-update)</h2>
+          <button type="button" onclick="loadFromGitHub()" class="px-3 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-semibold text-sky-300">
+            Charger depuis GitHub
           </button>
         </div>
-      </div>
 
-      <!-- 4. File d'attente / Vidage -->
-      <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5 flex flex-col justify-between gap-4">
-        <div>
-          <div class="flex items-center justify-between">
-            <h2 class="font-semibold text-white text-base">File des Happenings</h2>
-            <span id="queue-count" class="text-xs font-mono text-slate-400">0 action(s)</span>
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+          <div>
+            <label class="block text-xs font-mono text-slate-400 mb-1">Owner (utilisateur/org)</label>
+            <input id="gh-owner" type="text" placeholder="ex: monpseudo"
+              class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-sm font-mono text-white" />
           </div>
-          <ul id="queue-list" class="mt-2.5 space-y-1.5 text-xs font-mono text-slate-300 max-h-28 overflow-y-auto">
-            <li class="text-slate-500">Aucune action en file.</li>
-          </ul>
+          <div>
+            <label class="block text-xs font-mono text-slate-400 mb-1">Repository</label>
+            <input id="gh-repo" type="text" placeholder="ex: ultimatenation"
+              class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-sm font-mono text-white" />
+          </div>
+          <div>
+            <label class="block text-xs font-mono text-slate-400 mb-1">Chemin fichier JSON</label>
+            <input id="gh-path" type="text" value="happenigs.json"
+              class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-sm font-mono text-sky-300" />
+          </div>
         </div>
-        <button onclick="clearQueue()"
-          class="w-full py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 text-xs font-semibold transition">
-          Vider la liste locale
-        </button>
-      </div>
 
-    </section>
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 items-end">
+          <div class="sm:col-span-2">
+            <label class="block text-xs font-mono text-slate-400 mb-1">GitHub Token (Contents: Read & Write)</label>
+            <input id="gh-token" type="password" placeholder="github_pat_..."
+              class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-sm font-mono text-white" />
+          </div>
+          <div>
+            <label class="block text-xs font-mono text-slate-400 mb-1">Branche</label>
+            <input id="gh-branch" type="text" value="main"
+              class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-sm font-mono text-white" />
+          </div>
+        </div>
+      </section>
 
-    <!-- Journal d'exécution -->
-    <section class="bg-slate-900 border border-slate-800 rounded-2xl p-5">
-      <div class="flex items-center justify-between mb-2">
-        <h2 class="text-xs font-mono uppercase text-slate-400">Journal de réponse</h2>
-        <button onclick="document.getElementById('log-box').textContent = ''" class="text-xs text-slate-400 hover:text-white">
-          Effacer
-        </button>
-      </div>
-      <pre id="log-box" class="bg-slate-950 border border-slate-800 rounded-xl p-3.5 text-xs font-mono text-slate-300 h-44 overflow-y-auto whitespace-pre-wrap"></pre>
-    </section>
+      <!-- Actions happening -->
+      <section class="bg-slate-900 border border-slate-800 rounded-2xl p-5 space-y-4">
+        <h2 class="font-semibold text-white">Envoyer une instruction</h2>
+        <input id="payload-input" type="text" placeholder="URL / recherche YouTube, texte de popup ou message Chine..."
+          class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3.5 py-2.5 text-sm text-white" />
 
-  </main>
+        <div class="grid grid-cols-2 sm:grid-cols-5 gap-3">
+          <button type="button" onclick="queueAction('ytb')" class="py-2.5 px-3 rounded-xl bg-sky-600 hover:bg-sky-500 text-sm font-semibold">YouTube</button>
+          <button type="button" onclick="queueAction('popup')" class="py-2.5 px-3 rounded-xl bg-amber-600 hover:bg-amber-500 text-sm font-semibold">Popup</button>
+          <button type="button" onclick="queueAction('hide_icons')" class="py-2.5 px-3 rounded-xl bg-purple-600 hover:bg-purple-500 text-sm font-semibold">Masquer icônes</button>
+          <button type="button" onclick="queueAction('show_icons')" class="py-2.5 px-3 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-sm font-semibold">Afficher icônes</button>
+          <button type="button" onclick="queueAction('china')" class="py-2.5 px-3 rounded-xl bg-red-600 hover:bg-red-500 text-sm font-semibold">Chine (中国)</button>
+        </div>
+      </section>
+
+      <!-- Aperçu JSON et journal -->
+      <section class="bg-slate-900 border border-slate-800 rounded-2xl p-5 space-y-3">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <h2 class="font-semibold text-white">État JSON en direct</h2>
+          <div class="flex gap-2">
+            <button type="button" onclick="clearQueue()" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-semibold">Vider file</button>
+            <button type="button" onclick="pushToGitHub()" class="px-3 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-xs font-semibold text-white">Publier maintenant</button>
+          </div>
+        </div>
+        <pre id="json-preview" class="bg-slate-950 border border-slate-800 rounded-xl p-4 text-xs font-mono text-slate-300 overflow-x-auto"></pre>
+        <pre id="log-view" class="bg-slate-950 border border-slate-800 rounded-xl p-3 text-xs font-mono text-slate-400 h-28 overflow-y-auto whitespace-pre-wrap"></pre>
+      </section>
+
+    </main>
+  </div>
 
   <script>
-    const queue = [];
-    let isEnabled = true;
+    const ACCESS_CODE = "1789";
+    const AUTH_KEY = "un_auth_1789";
+    const GH_CFG_KEY = "un_gh_cfg_v1";
 
-    function getBaseUrl() {
-      return document.getElementById('agent-url').value.trim().replace(/\/+$/, '');
-    }
+    let currentSha = null;
+    let nextId = 1;
 
-    function appendLog(line) {
-      const box = document.getElementById('log-box');
-      const time = new Date().toLocaleTimeString('fr-FR');
-      box.textContent += `[${time}] ${line}\n`;
-      box.scrollTop = box.scrollHeight;
-    }
-
-    function renderQueue() {
-      const list = document.getElementById('queue-list');
-      const count = document.getElementById('queue-count');
-      count.textContent = `${queue.length} action(s)`;
-      if (!queue.length) {
-        list.innerHTML = '<li class="text-slate-500">Aucune action en file.</li>';
-        return;
-      }
-      list.innerHTML = queue.map((item, idx) =>
-        `<li class="bg-slate-950 px-2.5 py-1 rounded border border-slate-800 flex justify-between">
-          <span>#${idx + 1} ${item.action}</span>
-          <span class="text-slate-400 truncate max-w-[200px]">${item.payload || '-'}</span>
-        </li>`
-      ).join('');
-    }
-
-    function updateStatePill(enabled) {
-      isEnabled = enabled;
-      const pill = document.getElementById('state-pill');
-      if (enabled) {
-        pill.textContent = 'ACTIF';
-        pill.className = 'text-xs font-mono px-2.5 py-0.5 rounded-full bg-emerald-500/15 text-emerald-400 border border-emerald-500/30';
-      } else {
-        pill.textContent = 'DÉSACTIVÉ / VIDÉ';
-        pill.className = 'text-xs font-mono px-2.5 py-0.5 rounded-full bg-rose-500/15 text-rose-400 border border-rose-500/30';
-      }
-    }
-
-    function clearQueue() {
-      queue.length = 0;
-      renderQueue();
-      appendLog('File locale vidée.');
-    }
-
-    async function checkStatus() {
-      try {
-        const res = await fetch(`${getBaseUrl()}/status`);
-        const data = await res.json();
-        updateStatePill(Boolean(data.enabled));
-        appendLog(`Statut agent : ${data.enabled ? 'ACTIF' : 'DÉSACTIVÉ'}`);
-      } catch (e) {
-        appendLog(`Erreur connexion : ${e.message}`);
-      }
-    }
-
-    async function setMode(enabled) {
-      if (!enabled) {
-        queue.length = 0;
-        renderQueue();
-      }
-      try {
-        const res = await fetch(`${getBaseUrl()}/toggle`, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ enabled })
-        });
-        const data = await res.json();
-        updateStatePill(Boolean(data.enabled));
-        appendLog(enabled ? 'Happenings réactivés (ON).' : 'Happenings vidés et désactivés (OFF).');
-      } catch (e) {
-        appendLog(`Erreur toggle : ${e.message}`);
-      }
-    }
-
-    async function sendHappening(action, payload) {
-      if (!isEnabled) {
-        appendLog(`Bloqué : mode désactivé (OFF). Active d'abord avec ON.`);
-        return;
-      }
-      queue.push({ action, payload });
-      renderQueue();
-
-      try {
-        const res = await fetch(`${getBaseUrl()}/action`, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ action, payload })
-        });
-        const data = await res.json();
-        if (typeof data.enabled === 'boolean') {
-          updateStatePill(data.enabled);
+    let state = {
+      enabled: true,
+      updated_at: Date.now(),
+      region: "global_and_china",
+      defaults: {
+        ytb: "https://www.youtube.com",
+        popup: "Happening actif !",
+        china: {
+          title: "中国 Happening",
+          message: "你好！中国区 Happening 已触发。",
+          ytb_query: "China travel 4k",
+          site_url: "https://www.bilibili.com"
         }
-        appendLog(`${action} -> ${data.message || JSON.stringify(data)}`);
-      } catch (e) {
-        appendLog(`Erreur envoi (${action}) : ${e.message}`);
+      },
+      queue: []
+    };
+
+    function logMsg(msg) {
+      const el = document.getElementById("log-view");
+      if (!el) return;
+      el.textContent += `[${new Date().toLocaleTimeString("fr-FR")}] ${msg}\n`;
+      el.scrollTop = el.scrollHeight;
+    }
+
+    function setSyncStatus(text, isError = false) {
+      const el = document.getElementById("sync-status");
+      if (!el) return;
+      el.textContent = text;
+      el.className = isError
+        ? "text-xs text-rose-400 font-mono mt-0.5"
+        : "text-xs text-sky-400 font-mono mt-0.5";
+    }
+
+    function render() {
+      const badge = document.getElementById("state-badge");
+      if (badge) {
+        if (state.enabled) {
+          badge.textContent = "ON";
+          badge.className = "px-3 py-1 rounded-full text-xs font-mono bg-emerald-500/15 text-emerald-400 border border-emerald-500/30";
+        } else {
+          badge.textContent = "OFF / VIDÉ";
+          badge.className = "px-3 py-1 rounded-full text-xs font-mono bg-rose-500/15 text-rose-400 border border-rose-500/30";
+        }
+      }
+      const preview = document.getElementById("json-preview");
+      if (preview) {
+        preview.textContent = JSON.stringify(state, null, 2);
       }
     }
 
-    renderQueue();
-    checkStatus();
+    function getGhConfig() {
+      const cfg = {
+        owner: document.getElementById("gh-owner").value.trim(),
+        repo: document.getElementById("gh-repo").value.trim(),
+        path: document.getElementById("gh-path").value.trim().replace(/^\/+/, "") || "happenigs.json",
+        token: document.getElementById("gh-token").value.trim(),
+        branch: document.getElementById("gh-branch").value.trim() || "main"
+      };
+      localStorage.setItem(GH_CFG_KEY, JSON.stringify(cfg));
+      return cfg;
+    }
+
+    function restoreGhConfig() {
+      try {
+        const raw = localStorage.getItem(GH_CFG_KEY);
+        if (!raw) return;
+        const cfg = JSON.parse(raw);
+        if (cfg.owner) document.getElementById("gh-owner").value = cfg.owner;
+        if (cfg.repo) document.getElementById("gh-repo").value = cfg.repo;
+        if (cfg.path) document.getElementById("gh-path").value = cfg.path;
+        if (cfg.token) document.getElementById("gh-token").value = cfg.token;
+        if (cfg.branch) document.getElementById("gh-branch").value = cfg.branch;
+      } catch (_) {}
+    }
+
+    function toBase64Utf8(str) {
+      const bytes = new TextEncoder().encode(str);
+      let bin = "";
+      for (let i = 0; i < bytes.length; i++) {
+        bin += String.fromCharCode(bytes[i]);
+      }
+      return btoa(bin);
+    }
+
+    function fromBase64Utf8(b64) {
+      const bin = atob(b64.replace(/\n/g, ""));
+      const bytes = new Uint8Array(bin.length);
+      for (let i = 0; i < bin.length; i++) {
+        bytes[i] = bin.charCodeAt(i);
+      }
+      return new TextDecoder().decode(bytes);
+    }
+
+    async function fetchFileMeta(cfg) {
+      const url = `https://api.github.com/repos/${encodeURIComponent(cfg.owner)}/${encodeURIComponent(cfg.repo)}/contents/${cfg.path}?ref=${encodeURIComponent(cfg.branch)}`;
+      const headers = { "Accept": "application/vnd.github+json" };
+      if (cfg.token) headers["Authorization"] = `Bearer ${cfg.token}`;
+      const res = await fetch(url, { headers });
+      if (res.status === 404) return null;
+      if (!res.ok) {
+        const errText = await res.text();
+        throw new Error(`GitHub GET ${res.status}: ${errText}`);
+      }
+      return await res.json();
+    }
+
+    async function loadFromGitHub() {
+      const cfg = getGhConfig();
+      if (!cfg.owner || !cfg.repo) {
+        setSyncStatus("Renseigne Owner et Repository", true);
+        return;
+      }
+      try {
+        setSyncStatus("Chargement depuis GitHub...");
+        const meta = await fetchFileMeta(cfg);
+        if (meta && meta.sha) {
+          currentSha = meta.sha;
+          if (meta.content) {
+            const parsed = JSON.parse(fromBase64Utf8(meta.content));
+            state = { ...state, ...parsed };
+            const maxId = (state.queue || []).reduce((m, it) => Math.max(m, Number(it.id) || 0), 0);
+            nextId = maxId + 1;
+          }
+          render();
+          setSyncStatus(`Synchronisé (${cfg.path})`);
+          logMsg(`Chargé ${cfg.path} depuis GitHub.`);
+        } else {
+          currentSha = null;
+          setSyncStatus("Fichier absent sur GitHub (sera créé au push)");
+        }
+      } catch (e) {
+        setSyncStatus("Erreur chargement GitHub", true);
+        logMsg(e.message);
+      }
+    }
+
+    async function pushToGitHub() {
+      const cfg = getGhConfig();
+      if (!cfg.owner || !cfg.repo || !cfg.token) {
+        setSyncStatus("Owner, Repo ou Token manquant", true);
+        logMsg("Configure Owner, Repository et Token GitHub pour la mise à jour auto.");
+        return;
+      }
+      try {
+        setSyncStatus("Mise à jour GitHub en cours...");
+        const meta = await fetchFileMeta(cfg);
+        if (meta && meta.sha) currentSha = meta.sha;
+
+        const contentStr = JSON.stringify(state, null, 2);
+        const url = `https://api.github.com/repos/${encodeURIComponent(cfg.owner)}/${encodeURIComponent(cfg.repo)}/contents/${cfg.path}`;
+        const body = {
+          message: `Update ${cfg.path} (${new Date().toISOString()})`,
+          content: toBase64Utf8(contentStr),
+          branch: cfg.branch
+        };
+        if (currentSha) body.sha = currentSha;
+
+        const res = await fetch(url, {
+          method: "PUT",
+          headers: {
+            "Accept": "application/vnd.github+json",
+            "Authorization": `Bearer ${cfg.token}`,
+            "Content-Type": "application/json"
+          },
+          body: JSON.stringify(body)
+        });
+
+        if (!res.ok) {
+          const errText = await res.text();
+          throw new Error(`GitHub PUT ${res.status}: ${errText}`);
+        }
+
+        const data = await res.json();
+        if (data.content && data.content.sha) {
+          currentSha = data.content.sha;
+        }
+        setSyncStatus(`Mis à jour sur GitHub à ${new Date().toLocaleTimeString("fr-FR")}`);
+        logMsg(`Auto-update réussi : ${cfg.path}`);
+      } catch (e) {
+        setSyncStatus("Échec mise à jour GitHub", true);
+        logMsg(e.message);
+      }
+    }
+
+    async function setEnabled(enabled) {
+      state.enabled = Boolean(enabled);
+      if (!state.enabled) {
+        state.queue = [];
+      }
+      state.updated_at = Date.now();
+      render();
+      await pushToGitHub();
+    }
+
+    async function queueAction(action) {
+      if (!state.enabled) {
+        logMsg("Mode OFF : active ON avant d'envoyer une instruction.");
+        return;
+      }
+      const payload = document.getElementById("payload-input").value.trim();
+      state.queue.push({
+        id: nextId++,
+        action,
+        payload
+      });
+      state.updated_at = Date.now();
+      render();
+      await pushToGitHub();
+    }
+
+    async function clearQueue() {
+      state.queue = [];
+      state.updated_at = Date.now();
+      render();
+      await pushToGitHub();
+    }
+
+    function unlockSite() {
+      document.getElementById("gate-screen").classList.add("hidden");
+      document.getElementById("app-shell").classList.remove("hidden");
+      restoreGhConfig();
+      render();
+      loadFromGitHub();
+    }
+
+    function lockSite() {
+      sessionStorage.removeItem(AUTH_KEY);
+      document.getElementById("app-shell").classList.add("hidden");
+      document.getElementById("gate-screen").classList.remove("hidden");
+      document.getElementById("gate-code").value = "";
+      document.getElementById("gate-code").focus();
+    }
+
+    document.getElementById("gate-form").addEventListener("submit", (e) => {
+      e.preventDefault();
+      const input = document.getElementById("gate-code");
+      const err = document.getElementById("gate-error");
+      if (input.value.trim() === ACCESS_CODE) {
+        sessionStorage.setItem(AUTH_KEY, "1");
+        err.classList.add("hidden");
+        unlockSite();
+      } else {
+        err.classList.remove("hidden");
+        input.select();
+      }
+    });
+
+    window.addEventListener("DOMContentLoaded", () => {
+      if (sessionStorage.getItem(AUTH_KEY) === "1") {
+        unlockSite();
+      } else {
+        document.getElementById("gate-code").focus();
+      }
+    });
   </script>
 </body>
 </html>
