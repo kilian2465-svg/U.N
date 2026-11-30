@@ -124,7 +124,7 @@
 
     let currentSha = null;
     let nextId = 1;
-    let isPushing = false;
+    let writeChain = Promise.resolve();
 
     let state = {
       enabled: true,
@@ -157,6 +157,10 @@
       el.className = isError
         ? "text-xs text-rose-400 font-mono mt-0.5"
         : "text-xs text-sky-400 font-mono mt-0.5";
+    }
+
+    function sleep(ms) {
+      return new Promise((resolve) => setTimeout(resolve, ms));
     }
 
     function render() {
@@ -223,15 +227,23 @@
       return path.split("/").filter(Boolean).map(encodeURIComponent).join("/");
     }
 
+    function ghHeaders(token) {
+      const h = {
+        "Accept": "application/vnd.github+json",
+        "Cache-Control": "no-cache, no-store, must-revalidate",
+        "Pragma": "no-cache"
+      };
+      if (token) h["Authorization"] = `Bearer ${token}`;
+      return h;
+    }
+
     async function fetchFileMeta(cfg) {
       const cleanPath = encodedRepoPath(cfg.path);
-      const url = `https://api.github.com/repos/${encodeURIComponent(cfg.owner)}/${encodeURIComponent(cfg.repo)}/contents/${cleanPath}?ref=${encodeURIComponent(cfg.branch)}&_=${Date.now()}`;
-      const headers = {
-        "Accept": "application/vnd.github+json",
-        "Cache-Control": "no-cache"
-      };
-      if (cfg.token) headers["Authorization"] = `Bearer ${cfg.token}`;
-      const res = await fetch(url, { headers, cache: "no-store" });
+      const url = `https://api.github.com/repos/${encodeURIComponent(cfg.owner)}/${encodeURIComponent(cfg.repo)}/contents/${cleanPath}?ref=${encodeURIComponent(cfg.branch)}&t=${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
+      const res = await fetch(url, {
+        headers: ghHeaders(cfg.token),
+        cache: "no-store"
+      });
       if (res.status === 404) return null;
       if (!res.ok) {
         const errText = await res.text();
@@ -272,13 +284,12 @@
       }
     }
 
-    async function sendPut(cfg, shaToUse) {
+    async function sendPut(cfg, shaToUse, snapshotJson) {
       const cleanPath = encodedRepoPath(cfg.path);
       const url = `https://api.github.com/repos/${encodeURIComponent(cfg.owner)}/${encodeURIComponent(cfg.repo)}/contents/${cleanPath}`;
-      const contentStr = JSON.stringify(state, null, 2);
       const body = {
         message: `Update ${cfg.path} (${new Date().toISOString()})`,
-        content: toBase64Utf8(contentStr),
+        content: toBase64Utf8(snapshotJson),
         branch: cfg.branch
       };
       if (shaToUse) body.sha = shaToUse;
@@ -286,19 +297,14 @@
       return await fetch(url, {
         method: "PUT",
         headers: {
-          "Accept": "application/vnd.github+json",
-          "Authorization": `Bearer ${cfg.token}`,
+          ...ghHeaders(cfg.token),
           "Content-Type": "application/json"
         },
         body: JSON.stringify(body)
       });
     }
 
-    async function pushToGitHub() {
-      if (isPushing) {
-        logMsg("Envoi déjà en cours, patiente...");
-        return;
-      }
+    async function performPush() {
       const cfg = getGhConfig();
       if (!cfg.owner || !cfg.repo || !cfg.token) {
         setSyncStatus("Owner, Repo ou Token manquant", true);
@@ -306,40 +312,52 @@
         return;
       }
 
-      isPushing = true;
-      try {
-        setSyncStatus("Mise à jour GitHub en cours...");
-        const latestMeta = await fetchFileMeta(cfg);
-        if (latestMeta && latestMeta.sha) {
-          currentSha = latestMeta.sha;
-        }
+      const snapshotJson = JSON.stringify(state, null, 2);
+      setSyncStatus("Mise à jour GitHub en cours...");
 
-        let res = await sendPut(cfg, currentSha);
+      for (let attempt = 1; attempt <= 3; attempt++) {
+        try {
+          const latestMeta = await fetchFileMeta(cfg);
+          if (latestMeta && latestMeta.sha) {
+            currentSha = latestMeta.sha;
+          }
 
-        if (res.status === 409) {
-          logMsg("Conflit 409 détecté : resynchronisation du SHA et nouvelle tentative...");
-          const refreshedMeta = await fetchFileMeta(cfg);
-          currentSha = refreshedMeta && refreshedMeta.sha ? refreshedMeta.sha : null;
-          res = await sendPut(cfg, currentSha);
-        }
+          const res = await sendPut(cfg, currentSha, snapshotJson);
 
-        if (!res.ok) {
-          const errText = await res.text();
-          throw new Error(`GitHub PUT ${res.status}: ${errText}`);
-        }
+          if (res.status === 409) {
+            logMsg(`Conflit 409 (essai ${attempt}/3) : attente et récupération du SHA actuel...`);
+            await sleep(600 * attempt);
+            const refreshed = await fetchFileMeta(cfg);
+            currentSha = refreshed && refreshed.sha ? refreshed.sha : null;
+            continue;
+          }
 
-        const data = await res.json();
-        if (data.content && data.content.sha) {
-          currentSha = data.content.sha;
+          if (!res.ok) {
+            const errText = await res.text();
+            throw new Error(`GitHub PUT ${res.status}: ${errText}`);
+          }
+
+          const data = await res.json();
+          if (data.content && data.content.sha) {
+            currentSha = data.content.sha;
+          }
+          setSyncStatus(`Mis à jour sur GitHub à ${new Date().toLocaleTimeString("fr-FR")}`);
+          logMsg(`Auto-update réussi : ${cfg.path} (sha: ${(currentSha || "").slice(0, 7)})`);
+          return;
+        } catch (e) {
+          if (attempt === 3) {
+            setSyncStatus("Échec mise à jour GitHub", true);
+            logMsg(e.message);
+          } else {
+            await sleep(500 * attempt);
+          }
         }
-        setSyncStatus(`Mis à jour sur GitHub à ${new Date().toLocaleTimeString("fr-FR")}`);
-        logMsg(`Auto-update réussi : ${cfg.path} (sha: ${(currentSha || "").slice(0, 7)})`);
-      } catch (e) {
-        setSyncStatus("Échec mise à jour GitHub", true);
-        logMsg(e.message);
-      } finally {
-        isPushing = false;
       }
+    }
+
+    function pushToGitHub() {
+      writeChain = writeChain.then(() => performPush()).catch((e) => logMsg(e.message));
+      return writeChain;
     }
 
     async function setEnabled(enabled) {
