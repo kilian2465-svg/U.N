@@ -1,6 +1,6 @@
 {
   "enabled": true,
-  "updated_at": 1796068428024,
+  "updated_at": 1796068443461,
   "region": "global_and_china",
   "defaults": {
     "ytb": "https://www.youtube.com",
@@ -12,16 +12,5 @@
       "site_url": "https://www.bilibili.com"
     }
   },
-  "queue": [
-    {
-      "id": 11,
-      "action": "ytb",
-      "payload": "https://www.youtube.com/watch?v=FtutLA63Cp8&list=RDFtutLA63Cp8&start_radio=1"
-    },
-    {
-      "id": 12,
-      "action": "popup",
-      "payload": "je controle ton pc"
-    }
-  ]
+  "queue": []
 }
